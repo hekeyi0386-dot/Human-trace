@@ -17,7 +17,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #141414; --panel: #1c1c1c; --ink: #f0f0ee; --muted: #9b9b98; --faint: #5c5c5a; --line: #323230; --field: #101010; --bar: #2c2c2a;
+    --page: #1d1d1d; --panel: #1c1c1c; --ink: #f0f0ee; --muted: #9b9b98; --faint: #5c5c5a; --line: #323230; --field: #101010; --bar: #2c2c2a;
     --accent: #f0f0ee; --on-accent: #000000; --sel: #ffd60a;
     color-scheme: dark;
   }
@@ -84,7 +84,30 @@ label.ctl { display: grid; grid-template-columns: 7.2em 1fr; align-items: center
 .ctl select { width: 100%; }
 :focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
 @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } .stage { height: 64vh; } .panel { max-height: none; } }
-@media (prefers-reduced-motion: reduce) { .term .cur.idle { animation: none; } }
+/* Draw stage: scan-area corner markers, hairline frame and terminal-style empty-state hint (UI only, never drawn into the canvas) */
+.frame, .hint { position: absolute; inset: 0; pointer-events: none; display: none; }
+.stage.is-draw .frame { display: block; border: 1px solid #2a2a2a; border-radius: 3px; }
+.frame i { position: absolute; width: 18px; height: 18px; border: 0 solid #6b6b6b; transition: border-color 0.22s ease; }
+.frame i:nth-child(1) { left: 10px; top: 10px; border-width: 2px 0 0 2px; }
+.frame i:nth-child(2) { right: 10px; top: 10px; border-width: 2px 2px 0 0; }
+.frame i:nth-child(3) { left: 10px; bottom: 10px; border-width: 0 0 2px 2px; }
+.frame i:nth-child(4) { right: 10px; bottom: 10px; border-width: 0 2px 2px 0; }
+.stage.is-draw:hover .frame i { border-color: var(--sel); }
+.stage.is-draw .hint { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 28px; text-align: center; opacity: 0; transition: opacity 0.18s ease; }
+.stage.is-draw.empty .hint { opacity: 1; transition-duration: 0.3s; }
+.hint .l1 { font-family: var(--display); font-size: 22px; line-height: 1.3; letter-spacing: 0.04em; color: #ffffff; }
+.hint .l1 b { font-weight: 400; color: var(--sel); animation: blink 1.2s steps(1) infinite; }
+.hint .l2 { font-family: var(--text); font-size: 13px; line-height: 1.4; color: #7d7d7d; }
+.hint .t { display: none; }
+@media (pointer: coarse), (max-width: 560px) { .hint .d { display: none; } .hint .t { display: inline; } .hint .l1 { font-size: 16px; } }
+/* collapsible sample drawings */
+.link { display: inline-block; margin: 18px 0 0; padding: 0; font: inherit; font-size: 13px; color: var(--muted); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; transition: color 0.18s ease; }
+.link:hover { color: var(--sel); }
+.fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.28s ease, visibility 0s linear 0.28s; }
+.fold.open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.28s ease, visibility 0s; }
+.fold > div { overflow: hidden; min-height: 0; padding: 0 3px; margin: 0 -3px; }
+.fold .btns { margin: 8px 0 3px; }
+@media (prefers-reduced-motion: reduce) { .term .cur.idle, .hint .l1 b { animation: none; } .fold, .fold.open, .frame i { transition: none; } }
 </style>
 </head>
 <body>
@@ -101,11 +124,13 @@ label.ctl { display: grid; grid-template-columns: 7.2em 1fr; align-items: center
     </ol>
   </header>
   <main class="layout">
-    <div class="stage" id="stage">
+    <div class="stage is-draw empty" id="stage">
       <canvas id="gl" aria-label="Generated animation. Click a shape to disturb it, drag to turn it." hidden></canvas>
       <canvas id="draw" aria-label="Drawing canvas"></canvas>
       <div class="hud" id="hud" hidden></div>
       <div class="term" id="term" aria-hidden="true" hidden></div>
+      <div class="hint" aria-hidden="true"><div class="l1">Start drawing anywhere<b>_</b></div><div class="l2"><span class="d">Click and drag to leave your first trace.</span><span class="t">Touch and drag to leave your first trace.</span></div></div>
+      <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="err" id="err" hidden></div>
     </div>
     <aside class="panel" id="panel" aria-live="polite"></aside>
@@ -1610,13 +1635,8 @@ function drawStrokes(ctx, S, o) {
 function renderDraw() {
   const ctx = $('#draw').getContext('2d');
   ctx.clearRect(0, 0, APP.W, APP.H);
-  if (!APP.strokes.length) {
-    ctx.fillStyle = '#7d7d7d'; ctx.font = `13px ${MONO}`; ctx.textAlign = 'center';
-    if (APP.W < 520) { ctx.fillText('Draw here', APP.W / 2, APP.H / 2 - 10); ctx.fillText('lines, loops, dots, dashes', APP.W / 2, APP.H / 2 + 10); }
-    else ctx.fillText('Draw here: lines, loops, dots, dashes', APP.W / 2, APP.H / 2);
-    ctx.textAlign = 'start';
-    return;
-  }
+  $('#stage').classList.toggle('empty', !APP.strokes.length);
+  if (!APP.strokes.length) return;
   let upto;
   if (APP.replay) upto = strokesEnd(APP.strokes) * clamp((performance.now() - APP.replay.start) / 1000 / APP.replay.dur, 0, 1);
   drawStrokes(ctx, APP.strokes, { upto });
@@ -3267,6 +3287,7 @@ function setPhase(p) {
   APP.phase = p;
   document.querySelectorAll('.steps li').forEach(li => { const on = li.dataset.phase === p; li.classList.toggle('on', on); if (on) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
   $('#draw').hidden = p === 'output';
+  $('#stage').classList.toggle('is-draw', p === 'draw');
   $('#gl').hidden = p !== 'output';
   renderPanel();
   if (p === 'analyze') gotoStep(APP.step || 0);
@@ -3292,11 +3313,12 @@ function renderPanel() {
       <div class="timer"><b id="tleft">${Math.ceil(left)}</b><span>seconds left</span><div class="bar"><i id="tbar" style="width:${(left / MAX_TIME * 100).toFixed(1)}%"></i></div></div>
       <div class="btns"><button type="button" id="b-undo"${n ? '' : ' disabled'}>Undo</button><button type="button" id="b-clear"${n ? '' : ' disabled'}>Clear</button><button type="button" class="primary" id="b-done">Done</button></div>
       ${APP.msg ? `<p class="msg" role="status">${APP.msg}</p>` : ''}
-      <p class="sub">Or start from a sample</p>
-      <div class="btns samples"><button type="button" data-sample="lattice">Circles in a square</button><button type="button" data-sample="blocks">Shapes and dots</button><button type="button" data-sample="scribble">Full-page scribble</button><button type="button" data-sample="sparse">A few marks</button></div>
+      <button type="button" class="link" id="b-insp" aria-expanded="${!!APP.samplesOpen}" aria-controls="b-samples">Need some inspiration?</button>
+      <div class="fold${APP.samplesOpen ? ' open' : ''}" id="b-samples"><div><div class="btns samples"><button type="button" data-sample="lattice">Circles in a square</button><button type="button" data-sample="blocks">Shapes and dots</button><button type="button" data-sample="scribble">Full-page scribble</button><button type="button" data-sample="sparse">A few marks</button></div></div></div>
       <p class="note">${n} ${n === 1 ? 'stroke' : 'strokes'} so far</p>`;
     $('#b-undo').onclick = () => { APP.strokes.pop(); renderDraw(); renderPanel(); };
     $('#b-clear').onclick = clearDrawing;
+    $('#b-insp').onclick = e => { APP.samplesOpen = !APP.samplesOpen; e.currentTarget.setAttribute('aria-expanded', String(APP.samplesOpen)); $('#b-samples').classList.toggle('open', APP.samplesOpen); };
     $('#b-done').onclick = finishDrawing;
     el.querySelectorAll('[data-sample]').forEach(b => { b.onclick = () => loadSample(b.dataset.sample); });
     hud.textContent = APP.tFirst ? `00:${p2(Math.ceil(left))}` : '';
