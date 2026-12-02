@@ -5,10 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Human Trace</title>
 <style>
+@font-face { font-family: "Silkscreen"; src: url("Silkscreen-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Quantico"; src: url("Quantico-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
 :root {
   --page: #e8e8e6; --panel: #f4f4f2; --ink: #000000; --muted: #5a5a58; --faint: #a3a3a0; --line: #d2d2cf; --field: #ffffff; --bar: #d9d9d6;
   --accent: #000000; --on-accent: #ffffff; --sel: #ffcc00;
-  --mono: "SF Mono", "JetBrains Mono", "IBM Plex Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --display: "Silkscreen", "SF Mono", Menlo, Consolas, monospace;
+  --text: "Quantico", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --mono: var(--text);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -20,14 +24,15 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--page); color: var(--ink); }
-body { font: 14px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+body { font: 14px/1.55 var(--text); font-synthesis: none; letter-spacing: 0.01em; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+button, select, input { font-family: var(--text); }
 .wrap { max-width: 1440px; margin: 0 auto; padding: 22px 24px 26px; }
 header.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
-header.top h1 { margin: 0; font-size: 27px; line-height: 1.1; font-weight: 500; letter-spacing: -0.015em; }
+header.top h1 { margin: 0; font-family: var(--display); font-size: 24px; line-height: 1.2; font-weight: 400; letter-spacing: 0.02em; text-transform: uppercase; }
 header.top p { margin: 7px 0 0; color: var(--muted); font-size: 14px; max-width: 62ch; }
 .steps { list-style: none; display: flex; gap: 2px; margin: 0; padding: 0; }
-.steps li { display: flex; align-items: baseline; gap: 7px; padding: 5px 12px; color: var(--muted); font-size: 14px; border-bottom: 2px solid transparent; }
-.steps li span { font: 11px var(--mono); color: var(--faint); }
+.steps li { font-family: var(--display); letter-spacing: 0.04em; text-transform: uppercase; display: flex; align-items: baseline; gap: 7px; padding: 5px 12px; color: var(--muted); font-size: 12px; border-bottom: 2px solid transparent; }
+.steps li span { font: 10px var(--display); color: var(--faint); }
 .steps li.on { color: var(--ink); border-bottom-color: var(--sel); }
 .steps li.on span { color: var(--ink); }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
@@ -43,31 +48,31 @@ header.top p { margin: 7px 0 0; color: var(--muted); font-size: 14px; max-width:
 @keyframes blink { 50% { opacity: 0; } }
 .err { position: absolute; inset: 0; display: grid; place-items: center; padding: 28px; text-align: center; color: #ffffff; background: #000000; white-space: pre-wrap; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 16px 18px 18px; max-height: min(76vh, 760px); overflow: auto; }
-.panel h2 { margin: 0 0 8px; font-size: 17px; line-height: 1.3; font-weight: 500; }
+.panel h2 { margin: 0 0 10px; font-family: var(--display); font-size: 16px; line-height: 1.3; font-weight: 400; letter-spacing: 0.03em; text-transform: uppercase; }
 .lede { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; }
 .sub { margin: 18px 0 2px; font-size: 13px; color: var(--muted); }
 .note { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
 .msg { margin: 10px 0 0; font-size: 13px; color: var(--ink); }
 .timer { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 8px; margin: 6px 0 14px; }
-.timer b { font: 500 40px/1 var(--mono); letter-spacing: -0.02em; }
+.timer b { font: 400 40px/1 var(--display); letter-spacing: 0; }
 .timer span { color: var(--muted); }
 .timer .bar { grid-column: 1 / -1; }
 .bar { position: relative; height: 3px; background: var(--bar); margin-top: 6px; }
 .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--sel); }
 .bar.prog { margin: 4px 0 14px; }
 .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.btns button, .ctl select { font: inherit; font-size: 13px; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 3px; padding: 5px 11px; cursor: pointer; }
+.btns button, .ctl select { font-family: var(--text); font-size: 13px; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 3px; padding: 5px 11px; cursor: pointer; }
 /* selected, hovered, focused and pressed controls share one bright-yellow ring */
 .btns button:hover:not(:disabled), .ctl select:hover:not(:disabled), .ctl select:focus,
 .btns button[aria-pressed="true"], .btns button:active:not(:disabled) { border-color: var(--sel); box-shadow: inset 0 0 0 1px var(--sel); outline: none; }
 .btns button:disabled { opacity: 0.45; cursor: default; }
-.btns button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btns button.primary { font-family: var(--display); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btns button.primary:hover:not(:disabled), .btns button.primary:active:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--sel); }
 .samples button { font-size: 12.5px; }
 .stages { list-style: none; margin: 0 0 4px; padding: 0; counter-reset: st; }
 .stages li { counter-increment: st; }
-.stages button { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 7px 0; font: inherit; font-size: 14px; text-align: left; color: var(--muted); background: none; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-.stages button::before { content: counter(st, decimal-leading-zero); font: 11px var(--mono); color: var(--faint); }
+.stages button { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 7px 0; font-family: var(--display); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; text-align: left; color: var(--muted); background: none; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.stages button::before { content: counter(st, decimal-leading-zero); font: 12px var(--text); color: var(--faint); }
 .stages li.done button, .stages li.on button { color: var(--ink); }
 .stages li.on button { border-bottom-color: var(--sel); box-shadow: 0 1px 0 var(--sel); }
 .stages li.on button::before { content: counter(st, decimal-leading-zero) " ▸"; color: var(--ink); }
@@ -1483,7 +1488,9 @@ if (typeof module !== 'undefined' && typeof document === 'undefined') module.exp
 const $ = s => document.querySelector(s);
 const REDUCED = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MAX_TIME = 60;
-const MONO = '"SF Mono", "JetBrains Mono", "IBM Plex Mono", Menlo, Consolas, "Liberation Mono", monospace';
+const MONO = '"Quantico", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
+// canvas text needs the web fonts loaded; redraw the empty-state hint once they arrive
+if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('13px "Quantico"'), document.fonts.load('16px "Silkscreen"')]).then(() => { try { if (APP.phase === 'draw') renderDraw(); } catch (e) {} });
 const STEP_DUR = 1.25;
 const STAGES = ['Sampling', 'Components', 'Fragments', 'Field', 'Prototypes', 'Layout'];
 const MORPH_DUR = 4.8;
