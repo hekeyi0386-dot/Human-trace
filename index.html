@@ -10,8 +10,9 @@
 :root {
   --page: #e8e8e6; --panel: #f4f4f2; --ink: #000000; --muted: #5a5a58; --faint: #a3a3a0; --line: #d2d2cf; --field: #ffffff; --bar: #d9d9d6;
   --accent: #000000; --on-accent: #ffffff; --sel: #ffcc00;
-  --display: "Silkscreen", "SF Mono", Menlo, Consolas, monospace;
-  --text: "Quantico", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --cjk: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei"; 
+  --display: "Silkscreen", var(--cjk), "SF Mono", Menlo, Consolas, monospace;
+  --text: "Quantico", var(--cjk), "SF Mono", Menlo, Consolas, "Liberation Mono", monospace, sans-serif;
   --mono: var(--text);
   color-scheme: light;
 }
@@ -31,6 +32,11 @@ header.top { display: flex; justify-content: space-between; align-items: flex-en
 header.top h1 { margin: 0; font-family: var(--display); font-size: 24px; line-height: 1.2; font-weight: 400; letter-spacing: 0.02em; text-transform: uppercase; }
 header.top p { margin: 7px 0 0; color: var(--muted); font-size: 14px; max-width: 62ch; }
 .steps { list-style: none; display: flex; gap: 2px; margin: 0; padding: 0; }
+.hdr-r { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.steps li em { font-style: normal; }
+.lang { font-family: var(--display); font-size: 11px; letter-spacing: 0.05em; line-height: 1; color: var(--muted); background: var(--field); border: 1px solid var(--line); border-radius: 3px; padding: 7px 10px; margin-bottom: 4px; cursor: pointer; transition: color 0.18s ease, border-color 0.18s ease; }
+.lang:hover { color: var(--ink); border-color: var(--sel); }
+.lang:disabled { opacity: 0.45; cursor: default; }
 .steps li { font-family: var(--display); letter-spacing: 0.04em; text-transform: uppercase; display: flex; align-items: baseline; gap: 7px; padding: 5px 12px; color: var(--muted); font-size: 12px; border-bottom: 2px solid transparent; }
 .steps li span { font: 10px var(--display); color: var(--faint); }
 .steps li.on { color: var(--ink); border-bottom-color: var(--sel); }
@@ -114,14 +120,17 @@ label.ctl { display: grid; grid-template-columns: 7.2em 1fr; align-items: center
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>Human Trace</h1>
-      <p>Draw freely for up to 60 seconds. Follow your instincts and see how your traces are transformed into an interactive moving composition.</p>
+      <h1 id="i-h1">Human Trace</h1>
+      <p id="i-sub">Draw freely for up to 60 seconds. Follow your instincts and see how your traces are transformed into an interactive moving composition.</p>
     </div>
-    <ol class="steps" aria-label="Progress">
-      <li data-phase="draw"><span>01</span>Draw</li>
-      <li data-phase="analyze"><span>02</span>Analyze</li>
-      <li data-phase="output"><span>03</span>Generate</li>
+    <div class="hdr-r">
+    <button type="button" class="lang" id="lang" aria-label="Switch language to Chinese" lang="zh-CN">中文</button>
+    <ol class="steps" id="i-steps" aria-label="Progress">
+      <li data-phase="draw"><span>01</span><em>Draw</em></li>
+      <li data-phase="analyze"><span>02</span><em>Analyze</em></li>
+      <li data-phase="output"><span>03</span><em>Generate</em></li>
     </ol>
+    </div>
   </header>
   <main class="layout">
     <div class="stage is-draw empty" id="stage">
@@ -129,7 +138,7 @@ label.ctl { display: grid; grid-template-columns: 7.2em 1fr; align-items: center
       <canvas id="draw" aria-label="Drawing canvas"></canvas>
       <div class="hud" id="hud" hidden></div>
       <div class="term" id="term" aria-hidden="true" hidden></div>
-      <div class="hint" aria-hidden="true"><div class="l1">Start drawing anywhere<b>_</b></div><div class="l2"><span class="d">Click and drag to leave your first trace.</span><span class="t">Touch and drag to leave your first trace.</span></div></div>
+      <div class="hint" aria-hidden="true"><div class="l1"><span id="i-l1">Start drawing anywhere</span><b>_</b></div><div class="l2"><span class="d" id="i-d">Click and drag to leave your first trace.</span><span class="t" id="i-t">Touch and drag to leave your first trace.</span></div></div>
       <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="err" id="err" hidden></div>
     </div>
@@ -1516,6 +1525,52 @@ const MAX_TIME = 60;
 const MONO = '"Quantico", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 // canvas text needs the web fonts loaded; redraw the empty-state hint once they arrive
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('13px "Quantico"'), document.fonts.load('16px "Silkscreen"')]).then(() => { try { if (APP.phase === 'draw') renderDraw(); } catch (e) {} });
+
+/* ---------- language (always starts in English; never remembered, never taken from the browser) ---------- */
+let LANG = 'en';
+const ZH = {
+  'Human Trace': '人迹', 'Draw freely for up to 60 seconds. Follow your instincts and see how your traces are transformed into an interactive moving composition.': '最多自由绘画 60 秒。跟随直觉，看你的笔迹如何转化为可交互的动态构图。',
+  'Draw': '绘画', 'Analyze': '分析', 'Generate': '生成', 'Progress': '进度',
+  'Start drawing anywhere': '在任意位置开始绘画', 'Click and drag to leave your first trace.': '点击并拖动，留下你的第一笔。', 'Touch and drag to leave your first trace.': '触摸并拖动，留下你的第一笔。',
+  'Drawing canvas': '绘画画布', 'Generated animation. Click a shape to disturb it, drag to turn it.': '生成的动画。点击图形可扰动，拖动可旋转。',
+  'The 60-second timer starts with your first stroke. Loops, long lines, dots and dashes are each read differently.': '60 秒倒计时从第一笔开始。圈、长线、点和短划会被分别解读。',
+  'seconds left': '秒剩余', 'Undo': '撤销', 'Clear': '清空', 'Done': '完成', 'Need some inspiration?': '需要一点灵感？',
+  'Circles in a square': '方框中的圆', 'Shapes and dots': '图形与点', 'Full-page scribble': '满页涂鸦', 'A few marks': '寥寥几笔',
+  'The canvas is empty. Draw a few strokes or load a sample.': '画布是空的。请画几笔，或载入一个示例。',
+  'Sampling': '采样', 'Components': '组件', 'Fragments': '片段', 'Field': '场', 'Prototypes': '原型', 'Layout': '布局',
+  'Generate now': '立即生成', 'Draw again': '重新绘画',
+  'Manual adjustments': '手动调整', 'Composition': '构图', 'Connections': '连接', 'Texture': '质感', 'Background': '背景',
+  'Auto': '自动', 'Tile': '平铺', 'Center': '居中', 'Keep topology': '保持拓扑', 'Regular': '规则', 'Epicycles': '本轮圆', 'Smooth': '平滑', 'Off': '关闭',
+  'Soft': '柔和', 'Glass': '玻璃', 'Emboss': '浮雕', 'Black': '黑', 'Gray': '灰', 'White': '白',
+  'Replay mapping': '重放映射', 'Replay analysis': '重放分析', 'Pause': '暂停', 'Play': '播放', 'Format': '格式', 'Video (MP4)': '视频 (MP4)', 'GIF': 'GIF', 'Download': '下载', 'Save again': '再次保存',
+  'This browser can’t create MP4 files. Use a current Chrome, Edge or Safari, or choose GIF.': '此浏览器无法生成 MP4 文件。请使用最新版 Chrome、Edge 或 Safari，或选择 GIF。'
+};
+function tr(s) { return LANG === 'zh' && ZH[s] != null ? ZH[s] : s; }
+function trMsg(m) {
+  if (LANG !== 'zh' || !m) return m;
+  if (ZH[m]) return ZH[m];
+  let x;
+  if ((x = /^Saved (.*)$/.exec(m))) return '已保存 ' + x[1];
+  if ((x = /^The export stopped(?: \((.*)\))?\. Try again, or choose the other format\.$/.exec(m))) return '导出已中断' + (x[1] ? `（${x[1]}）` : '') + '。请重试，或选择另一种格式。';
+  return m;
+}
+function strokesLabel(n) { return LANG === 'zh' ? `已绘制 ${n} 笔` : `${n} ${n === 1 ? 'stroke' : 'strokes'} so far`; }
+function applyLang() {
+  const zh = LANG === 'zh';
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  document.title = tr('Human Trace');
+  $('#i-h1').textContent = tr('Human Trace');
+  $('#i-sub').textContent = tr('Draw freely for up to 60 seconds. Follow your instincts and see how your traces are transformed into an interactive moving composition.');
+  document.querySelectorAll('.steps li').forEach(li => { li.lastElementChild.textContent = tr({ draw: 'Draw', analyze: 'Analyze', output: 'Generate' }[li.dataset.phase]); });
+  $('#i-steps').setAttribute('aria-label', tr('Progress'));
+  $('#i-l1').textContent = tr('Start drawing anywhere');
+  $('#i-d').textContent = tr('Click and drag to leave your first trace.');
+  $('#i-t').textContent = tr('Touch and drag to leave your first trace.');
+  $('#gl').setAttribute('aria-label', tr('Generated animation. Click a shape to disturb it, drag to turn it.'));
+  $('#draw').setAttribute('aria-label', tr('Drawing canvas'));
+  const b = $('#lang'); b.textContent = zh ? 'EN' : '中文'; b.lang = zh ? 'en' : 'zh-CN'; b.setAttribute('aria-label', zh ? 'Switch language to English' : '切换为中文');
+  if (!EXPORT.busy) renderPanel();
+}
 const STEP_DUR = 1.25;
 const STAGES = ['Sampling', 'Components', 'Fragments', 'Field', 'Prototypes', 'Layout'];
 const MORPH_DUR = 4.8;
@@ -3308,14 +3363,14 @@ function renderPanel() {
   const el = $('#panel'), hud = $('#hud');
   if (APP.phase === 'draw') {
     const n = APP.strokes.length, left = APP.tFirst ? Math.max(0, MAX_TIME - (performance.now() - APP.tFirst) / 1000) : MAX_TIME;
-    el.innerHTML = `<h2>Draw</h2>
-      <p class="lede">The 60-second timer starts with your first stroke. Loops, long lines, dots and dashes are each read differently.</p>
-      <div class="timer"><b id="tleft">${Math.ceil(left)}</b><span>seconds left</span><div class="bar"><i id="tbar" style="width:${(left / MAX_TIME * 100).toFixed(1)}%"></i></div></div>
-      <div class="btns"><button type="button" id="b-undo"${n ? '' : ' disabled'}>Undo</button><button type="button" id="b-clear"${n ? '' : ' disabled'}>Clear</button><button type="button" class="primary" id="b-done">Done</button></div>
-      ${APP.msg ? `<p class="msg" role="status">${APP.msg}</p>` : ''}
-      <button type="button" class="link" id="b-insp" aria-expanded="${!!APP.samplesOpen}" aria-controls="b-samples">Need some inspiration?</button>
-      <div class="fold${APP.samplesOpen ? ' open' : ''}" id="b-samples"><div><div class="btns samples"><button type="button" data-sample="lattice">Circles in a square</button><button type="button" data-sample="blocks">Shapes and dots</button><button type="button" data-sample="scribble">Full-page scribble</button><button type="button" data-sample="sparse">A few marks</button></div></div></div>
-      <p class="note">${n} ${n === 1 ? 'stroke' : 'strokes'} so far</p>`;
+    el.innerHTML = `<h2>${tr('Draw')}</h2>
+      <p class="lede">${tr('The 60-second timer starts with your first stroke. Loops, long lines, dots and dashes are each read differently.')}</p>
+      <div class="timer"><b id="tleft">${Math.ceil(left)}</b><span>${tr('seconds left')}</span><div class="bar"><i id="tbar" style="width:${(left / MAX_TIME * 100).toFixed(1)}%"></i></div></div>
+      <div class="btns"><button type="button" id="b-undo"${n ? '' : ' disabled'}>${tr('Undo')}</button><button type="button" id="b-clear"${n ? '' : ' disabled'}>${tr('Clear')}</button><button type="button" class="primary" id="b-done">${tr('Done')}</button></div>
+      ${APP.msg ? `<p class="msg" role="status">${tr(APP.msg)}</p>` : ''}
+      <button type="button" class="link" id="b-insp" aria-expanded="${!!APP.samplesOpen}" aria-controls="b-samples">${tr('Need some inspiration?')}</button>
+      <div class="fold${APP.samplesOpen ? ' open' : ''}" id="b-samples"><div><div class="btns samples"><button type="button" data-sample="lattice">${tr('Circles in a square')}</button><button type="button" data-sample="blocks">${tr('Shapes and dots')}</button><button type="button" data-sample="scribble">${tr('Full-page scribble')}</button><button type="button" data-sample="sparse">${tr('A few marks')}</button></div></div></div>
+      <p class="note">${strokesLabel(n)}</p>`;
     $('#b-undo').onclick = () => { APP.strokes.pop(); renderDraw(); renderPanel(); };
     $('#b-clear').onclick = clearDrawing;
     $('#b-insp').onclick = e => { APP.samplesOpen = !APP.samplesOpen; e.currentTarget.setAttribute('aria-expanded', String(APP.samplesOpen)); $('#b-samples').classList.toggle('open', APP.samplesOpen); };
@@ -3324,30 +3379,30 @@ function renderPanel() {
     hud.textContent = APP.tFirst ? `00:${p2(Math.ceil(left))}` : '';
     hud.hidden = !APP.tFirst;
   } else if (APP.phase === 'analyze') {
-    el.innerHTML = `<ol class="stages">${STAGES.map((s, i) => `<li data-i="${i}"><button type="button" data-step="${i}">${s}</button></li>`).join('')}</ol>
+    el.innerHTML = `<ol class="stages">${STAGES.map((s, i) => `<li data-i="${i}"><button type="button" data-step="${i}">${tr(s)}</button></li>`).join('')}</ol>
       <div class="bar prog"><i id="a-prog"></i></div>
-      <div class="btns"><button type="button" class="primary" id="a-go">Generate now</button><button type="button" id="a-redo">Draw again</button></div>`;
+      <div class="btns"><button type="button" class="primary" id="a-go">${tr('Generate now')}</button><button type="button" id="a-redo">${tr('Draw again')}</button></div>`;
     el.querySelectorAll('[data-step]').forEach(b => { b.onclick = () => gotoStep(+b.dataset.step); });
     $('#a-go').onclick = () => setPhase('output');
     $('#a-redo').onclick = () => { clearDrawing(); setPhase('draw'); };
     updateStages();
     hud.hidden = true;
   } else {
-    const sel = (key, label, opts, cur = APP.ov[key]) => `<label class="ctl"><span>${label}</span><select data-ov="${key}">${opts.map(([v, t]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+    const sel = (key, label, opts, cur = APP.ov[key]) => `<label class="ctl"><span>${tr(label)}</span><select data-ov="${key}">${opts.map(([v, t]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${tr(t)}</option>`).join('')}</select></label>`;
     const mode = APP.ov.mode === 'tile' || APP.ov.mode === 'center' ? APP.ov.mode : 'auto';
-    el.innerHTML = `<h2>Manual adjustments</h2>
+    el.innerHTML = `<h2>${tr('Manual adjustments')}</h2>
       ${sel('mode', 'Composition', [['auto', 'Auto'], ['tile', 'Tile'], ['center', 'Center']], mode)}
       ${sel('layout', 'Layout', [['topo', 'Keep topology'], ['regular', 'Regular']])}
       ${sel('bridges', 'Connections', [['epicycle', 'Epicycles'], ['smooth', 'Smooth'], ['off', 'Off']], APP.DEC.bridges.value)}
       ${sel('material', 'Texture', [['auto', 'Auto'], ['soft', 'Soft'], ['glass', 'Glass'], ['emboss', 'Emboss']])}
       ${sel('palette', 'Background', [['auto', 'Black'], ['graphite', 'Gray'], ['paper', 'White']])}
-      <div class="btns"><button type="button" id="o-map">Replay mapping</button><button type="button" id="o-pause" aria-pressed="${OUT.paused}">${OUT.paused ? 'Play' : 'Pause'}</button></div>
-      <div class="btns"><button type="button" id="o-back">Replay analysis</button><button type="button" id="o-new">Draw again</button></div>
+      <div class="btns"><button type="button" id="o-map">${tr('Replay mapping')}</button><button type="button" id="o-pause" aria-pressed="${OUT.paused}">${tr(OUT.paused ? 'Play' : 'Pause')}</button></div>
+      <div class="btns"><button type="button" id="o-back">${tr('Replay analysis')}</button><button type="button" id="o-new">${tr('Draw again')}</button></div>
       <div class="dl">
-        <label class="ctl"><span>Format</span><select id="o-fmt"><option value="mp4"${EXPORT.fmt === 'mp4' ? ' selected' : ''}>Video (MP4)</option><option value="gif"${EXPORT.fmt === 'gif' ? ' selected' : ''}>GIF</option></select></label>
-        <div class="btns"><button type="button" class="primary" id="o-dl">Download</button></div>
+        <label class="ctl"><span>${tr('Format')}</span><select id="o-fmt"><option value="mp4"${EXPORT.fmt === 'mp4' ? ' selected' : ''}>${tr('Video (MP4)')}</option><option value="gif"${EXPORT.fmt === 'gif' ? ' selected' : ''}>GIF</option></select></label>
+        <div class="btns"><button type="button" class="primary" id="o-dl">${tr('Download')}</button></div>
         <div class="bar dlbar" id="o-dlbar" hidden><i></i></div>
-        <p class="msg dlmsg" id="o-dlmsg" role="status">${EXPORT.msg}${EXPORT.ok && EXPORT.url ? ` <a href="${EXPORT.url}" download="${EXPORT.name}">Save again</a>` : ''}</p>
+        <p class="msg dlmsg" id="o-dlmsg" role="status">${trMsg(EXPORT.msg)}${EXPORT.ok && EXPORT.url ? ` <a href="${EXPORT.url}" download="${EXPORT.name}">${tr('Save again')}</a>` : ''}</p>
       </div>`;
     el.querySelectorAll('[data-ov]').forEach(s => { s.onchange = () => {
       APP.ov[s.dataset.ov] = s.value;
@@ -3356,7 +3411,7 @@ function renderPanel() {
       termStart(); termPush(APP.DEC.log.slice(0, 3), renderLines().slice(0, 3)); TERM.filler = telemetryFiller; OUT.stopAt = 0;
       renderPanel();
     }; });
-    $('#o-pause').onclick = e => { OUT.paused = !OUT.paused; e.target.textContent = OUT.paused ? 'Play' : 'Pause'; e.target.setAttribute('aria-pressed', String(OUT.paused)); };
+    $('#o-pause').onclick = e => { OUT.paused = !OUT.paused; e.target.textContent = tr(OUT.paused ? 'Play' : 'Pause'); e.target.setAttribute('aria-pressed', String(OUT.paused)); };
     $('#o-map').onclick = () => { prepMorph(); OUT.morph = { t0: OUT.t, dur: MORPH_DUR }; OUT.stopAt = 0; termStart(); termPush(renderLines()); TERM.filler = telemetryFiller; TERM.fillEvery = 70; };
     $('#o-back').onclick = () => { APP.step = 0; APP.stepT = 0; termClear(); termStart(); setPhase('analyze'); };
     $('#o-new').onclick = () => { clearDrawing(); setPhase('draw'); };
@@ -3409,6 +3464,7 @@ function tick(now) {
 }
 function boot() {
   bindDraw();
+  $("#lang").onclick = () => { LANG = LANG === "zh" ? "en" : "zh"; applyLang(); };
   sizeAll();
   new ResizeObserver(() => sizeAll()).observe($('#stage'));
   setPhase('draw');
